@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FCM AI 사용 현황 보고 (2026-04-27)</title>
+<style>
+:root{
+  --bg:#f5f7fa;
+  --surface:#fff;
+  --surface2:#f0f3f7;
+  --border:#d8e0e8;
+  --border2:#e6ecf2;
+  --text:#1a2230;
+  --text2:#4a5566;
+  --text3:#7a8595;
+  --blue:#4A7396;
+  --blue-bg:#eaf1f8;
+  --blue-d:#36597a;
+  --ok:#2E7D32;
+  --ok-bg:#e8f5e9;
+  --warn:#E65100;
+  --warn-bg:#fff3e0;
+  --bad:#C62828;
+  --bad-bg:#ffebee;
+  --code:#1e2632;
+  --code-t:#e2e8f0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;
+  font-size:13px;
+  line-height:1.6;
+}
+code,.mono,pre{font-family:Consolas,'Courier New',monospace;font-size:.92em}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 20px 40px}
+
+/* ── HEADER ─────────────────────────────────────── */
+.hdr{margin-bottom:18px}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.hdr-badge{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;padding:5px 14px;border-radius:14px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.hdr-meta{font-size:11px;color:var(--text3)}
+.hdr h1{font-size:22px;font-weight:800;color:var(--text);margin-bottom:5px;letter-spacing:-.3px}
+.hdr h1 strong{color:var(--blue)}
+.hdr p{font-size:12.5px;color:var(--text2);line-height:1.7}
+.hdr p code{background:var(--surface);border:1px solid var(--border2);padding:1px 6px;border-radius:3px;color:var(--blue);font-size:11.5px}
+
+/* ── ARCHITECTURE ─────────────────────────────────────── */
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:14px 18px;margin-bottom:18px}
+.sec-title{font-size:11.5px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sec-title::before{content:"";display:inline-block;width:3px;height:12px;background:var(--blue);border-radius:1px}
+.sec-title small{font-weight:500;color:var(--text3);text-transform:none;letter-spacing:0;font-size:10.5px;margin-left:8px}
+
+.arch-flow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.arch-node{
+  background:var(--blue-bg);
+  border:1px solid var(--blue);
+  color:var(--blue-d);
+  padding:7px 11px;
+  border-radius:4px;
+  font-size:11.5px;
+  font-weight:700;
+  text-align:center;
+  min-width:90px;
+  display:inline-block;
+  transition:all .3s;
+}
+.arch-node small{display:block;font-size:10.5px;color:var(--text3);font-weight:500;margin-top:3px;line-height:1.4}
+
+/* ── AI 용어 30초 요약 박스 ───────────────────── */
+details.glossary{
+  background:#fff8e1;
+  border:1px solid #ffc107;
+  border-radius:5px;
+  margin-bottom:16px;
+  overflow:hidden;
+}
+details.glossary > summary{
+  list-style:none;cursor:pointer;
+  padding:11px 16px;
+  background:#fff8e1;
+  display:flex;align-items:center;gap:10px;
+  font-size:12.5px;font-weight:800;
+  color:#b86e00;letter-spacing:.3px;
+}
+details.glossary[open] > summary{
+  background:#ffecb3;
+  border-bottom:1px solid #ffc107;
+}
+details.glossary > summary::-webkit-details-marker{display:none}
+details.glossary > summary::before{
+  content:"▶";font-size:10px;color:#b86e00;
+  transition:transform .2s;display:inline-block;flex-shrink:0;
+}
+details.glossary[open] > summary::before{transform:rotate(90deg)}
+details.glossary > summary small{
+  font-weight:500;color:#a87600;letter-spacing:0;
+  font-size:11px;margin-left:auto;
+}
+.glossary-grid{
+  padding:13px 16px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:7px 16px;
+}
+.glossary-item{
+  font-size:12px;color:var(--text2);line-height:1.7;
+  padding:6px 0;border-bottom:1px dashed #ffe082;
+}
+.glossary-item:last-child{border-bottom:none}
+.glossary-item strong{
+  display:inline-block;min-width:96px;
+  color:#b86e00;font-weight:800;
+  font-family:Consolas,'맑은 고딕',monospace;
+  font-size:12.5px;
+}
+.arch-arrow{
+  color:var(--text3);font-size:14px;font-weight:700;
+  display:inline-block;
+}
+.arch-node.sap{background:#fef9e6;border-color:#c5a000;color:#7a6500}
+.arch-node.user{background:var(--surface2);border-color:#7a8595;color:var(--text)}
+.arch-node.local{background:#e8f5e9;border-color:var(--ok);color:#1b5e20}
+
+/* ── ARCH FLOW ANIMATION (wave) ─────────────────── */
+@keyframes flowArrowWave{
+  0%, 70%, 100%{opacity:.3;color:var(--text3);transform:translateX(-2px) scale(1)}
+  35%{opacity:1;color:var(--blue);transform:translateX(2px) scale(1.4)}
+}
+.arch-flow .arch-arrow{animation:flowArrowWave 3.6s ease-in-out infinite}
+.arch-flow .arch-arrow:nth-child(2){animation-delay:0s}
+.arch-flow .arch-arrow:nth-child(4){animation-delay:.4s}
+.arch-flow .arch-arrow:nth-child(6){animation-delay:.8s}
+.arch-flow .arch-arrow:nth-child(8){animation-delay:1.2s}
+.arch-flow .arch-arrow:nth-child(10){animation-delay:1.6s}
+.arch-flow .arch-arrow:nth-child(12){animation-delay:2.0s}
+
+@keyframes flowNodeGlow{
+  0%, 50%, 100%{box-shadow:0 0 0 0 rgba(74,115,150,0);transform:translateY(0)}
+  25%{box-shadow:0 0 0 5px rgba(74,115,150,.22);transform:translateY(-1px)}
+}
+.arch-flow .arch-node{animation:flowNodeGlow 3.6s ease-in-out infinite}
+.arch-flow .arch-node:nth-child(1){animation-delay:0s}
+.arch-flow .arch-node:nth-child(3){animation-delay:.3s}
+.arch-flow .arch-node:nth-child(5){animation-delay:.6s}
+.arch-flow .arch-node:nth-child(7){animation-delay:.9s}
+.arch-flow .arch-node:nth-child(9){animation-delay:1.2s}
+.arch-flow .arch-node:nth-child(11){animation-delay:1.5s}
+.arch-flow .arch-node:nth-child(13){animation-delay:1.8s}
+
+/* ── FLOW BAR (fa-bar) ─────────────────────────────────────── */
+.fa-bar{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:5px 5px 0 0;
+  border-bottom:none;
+  padding:10px 16px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.fa-btn{
+  background:var(--blue);color:#fff;border:none;
+  padding:6px 14px;border-radius:4px;
+  font-size:12px;font-weight:600;cursor:pointer;
+  font-family:inherit;transition:background .15s;
+}
+.fa-btn:hover{background:var(--blue-d)}
+.fa-btn-outline{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.fa-btn-outline:hover{background:var(--surface2);border-color:var(--blue)}
+.fa-lbl{font-size:11px;color:var(--text3);display:inline-flex;align-items:center;gap:4px}
+.fa-lbl select{font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:3px;background:#fff;font-family:inherit}
+.fa-lbl strong{color:var(--text);font-family:Consolas,monospace;font-weight:700}
+
+/* ── STEP NAV (fa-sbar) ─────────────────────────────────────── */
+.fa-sbar{
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  border-right:1px solid var(--border);
+  padding:14px 16px;
+  display:flex;align-items:center;gap:4px;
+  overflow-x:auto;
+}
+.fa-dot-wrap{display:flex;flex-direction:column;align-items:center;min-width:88px;flex-shrink:0}
+.fa-dot{
+  width:26px;height:26px;border-radius:50%;
+  background:var(--surface2);
+  border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--text3);
+  transition:all .25s;
+}
+.fa-dot.lit{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 4px var(--blue-bg)}
+.fa-dot.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.fa-dlbl{font-size:10px;color:var(--text3);margin-top:5px;text-align:center;white-space:nowrap;font-weight:600}
+.fa-dot-wrap.lit .fa-dlbl{color:var(--blue);font-weight:800}
+.fa-arr{flex-shrink:0;color:var(--border);font-size:14px;margin:0 -2px;margin-bottom:14px}
+
+/* ── MAIN 2-PANEL ─────────────────────────────────────── */
+.main{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:0 0 5px 5px}
+@media(max-width:1024px){.main{grid-template-columns:1fr}}
+.panel{display:flex;flex-direction:column;min-height:440px}
+.panel+.panel{border-left:1px solid var(--border)}
+@media(max-width:1024px){.panel+.panel{border-left:none;border-top:1px solid var(--border)}}
+.panel-head{
+  padding:9px 16px;background:var(--surface2);border-bottom:1px solid var(--border);
+  font-size:11px;font-weight:700;color:var(--text2);
+  text-transform:uppercase;letter-spacing:.5px;
+  display:flex;align-items:center;gap:8px;
+}
+.panel-head::before{content:"";width:6px;height:6px;background:var(--blue);border-radius:50%}
+.panel-body{flex:1;padding:14px 16px;overflow-y:auto;max-height:440px}
+
+/* ── 용어 풀이 (abbr tooltip — 점선 밑줄, 마우스 hover 시 설명) ─────────────────────── */
+abbr[title]{
+  text-decoration:underline dotted;
+  text-decoration-color:var(--text3);
+  text-decoration-thickness:1px;
+  text-underline-offset:3px;
+  cursor:help;
+}
+
+/* ── COLLAPSIBLE SECTIONS (details) ─────────────────────── */
+details.dsec{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:5px;
+  margin-bottom:8px;
+  overflow:hidden;
+}
+details.dsec > summary{
+  list-style:none;cursor:pointer;
+  padding:11px 16px;
+  display:flex;align-items:center;gap:10px;
+  font-size:11.5px;font-weight:700;color:var(--text2);
+  text-transform:uppercase;letter-spacing:.5px;
+  transition:background .15s;
+}
+details.dsec[open] > summary{
+  background:var(--surface2);
+  border-bottom:1px solid var(--border);
+}
+details.dsec > summary::-webkit-details-marker{display:none}
+details.dsec > summary::before{
+  content:"▶";font-size:9px;color:var(--blue);
+  transition:transform .2s;display:inline-block;flex-shrink:0;
+}
+details.dsec[open] > summary::before{transform:rotate(90deg)}
+details.dsec > summary:hover{background:var(--surface2)}
+details.dsec > summary small{
+  font-weight:500;color:var(--text3);
+  text-transform:none;letter-spacing:0;font-size:10.5px;
+  margin-left:auto;
+}
+/* strip borders/margins of inner sections inside details */
+details.dsec > .sec,
+details.dsec > .find{
+  border:none;
+  border-radius:0;
+  margin:0;
+  background:transparent;
+}
+details.dsec > .find{padding:14px 16px}
+
+/* ── CHAT (left) ─────────────────────────────────────── */
+.chat-body{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:92%;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.msg-user{align-self:flex-end}
+.msg-ai{align-self:flex-start}
+.msg-system{align-self:center;max-width:96%}
+.msg-label{font-size:9.5px;color:var(--text3);margin-bottom:3px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+.msg-user .msg-label{text-align:right;color:var(--blue)}
+.msg-bubble{padding:9px 13px;border-radius:6px;font-size:12px;line-height:1.65;word-break:break-word}
+.msg-user .msg-bubble{background:var(--blue);color:#fff}
+.msg-ai .msg-bubble{background:var(--surface2);border:1px solid var(--border)}
+.msg-ai .msg-bubble code{background:#fff;border:1px solid var(--border2);padding:1px 5px;border-radius:3px;color:var(--blue);font-size:10.5px}
+.msg-system .msg-bubble{background:var(--blue-bg);border:1px dashed var(--blue);color:var(--text2);font-size:10.5px;padding:5px 12px;text-align:center;border-radius:4px}
+
+/* tool-call card */
+.tool-call{background:var(--code);color:var(--code-t);border-radius:5px;padding:9px 12px;margin:4px 0;font-family:Consolas,monospace;font-size:10.5px;border:1px solid #2d3748}
+.tool-call-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #2d3748}
+.tool-call-icon{color:#7dd3fc;font-weight:700}
+.tool-call-name{color:#a5d6ff;font-weight:700}
+.tool-call-status{margin-left:auto;color:#86efac;font-size:9.5px;font-weight:700;padding:1px 6px;background:rgba(134,239,172,.1);border-radius:3px}
+.tool-call-status.bad{color:#fda4af;background:rgba(253,164,175,.1)}
+.tool-call-detail{color:#94a3b8;font-size:10px;line-height:1.7}
+.tool-call-detail .row{display:flex;gap:6px;padding:1px 0}
+.tool-call-detail .k{color:#fbbf24;min-width:80px;flex-shrink:0}
+.tool-call-detail .v{color:#e2e8f0;word-break:break-all}
+
+/* ── STEPS (right) ─────────────────────────────────────── */
+.step{
+  margin-bottom:12px;padding:11px 13px;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-left:3px solid var(--border2);
+  border-radius:4px;
+  opacity:.5;transition:all .35s;
+}
+.step.lit{
+  opacity:1;border-left-color:var(--blue);
+  background:var(--blue-bg);
+  box-shadow:0 2px 8px rgba(74,115,150,.12);
+}
+.step.done{opacity:.7;border-left-color:var(--ok)}
+.step-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.step-num{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--surface2);color:var(--text3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex-shrink:0;
+}
+.step.lit .step-num{background:var(--blue);color:#fff}
+.step.done .step-num{background:var(--ok);color:#fff}
+.step-title{font-size:13px;font-weight:700;color:var(--text)}
+.step-tag{margin-left:auto;font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--surface2);color:var(--text3);flex-shrink:0}
+.step.lit .step-tag{background:var(--blue);color:#fff}
+.step-body{font-size:12.5px;color:var(--text2);line-height:1.75}
+.step-body .k{font-weight:700;color:var(--text)}
+.step-body code{background:#fff;border:1px solid var(--border2);padding:1px 5px;border-radius:3px;color:var(--blue);font-size:11.5px}
+
+/* IN/OUT blocks */
+.io{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@media(max-width:600px){.io{grid-template-columns:1fr}}
+.io-blk{background:#fff;border:1px solid var(--border2);border-radius:4px;padding:10px 12px}
+.io-blk-hd{font-size:11px;color:var(--text3);text-transform:uppercase;font-weight:700;letter-spacing:.4px;margin-bottom:7px}
+.io-blk pre{font-family:Consolas,'D2Coding','맑은 고딕',monospace;font-size:12px;color:var(--text);white-space:pre-wrap;word-break:break-word;line-height:1.65}
+
+/* anti-pattern */
+.anti{background:var(--bad-bg);border:1px solid #f4a5a5;border-radius:4px;padding:8px 11px;margin-top:8px;border-left:3px solid var(--bad)}
+.anti-hd{font-size:11px;font-weight:700;color:var(--bad);text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
+.anti-body{font-size:12px;color:var(--text2);line-height:1.7}
+.anti-body code{background:#fff;border:1px solid #f4a5a5;padding:1px 4px;border-radius:2px;color:var(--bad);font-size:11px}
+
+/* ── FINDINGS ─────────────────────────────────────── */
+.find{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+@media(max-width:900px){.find{grid-template-columns:1fr}}
+.find-card{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:14px 16px}
+.find-card-hd{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.find-card.ok{border-top:3px solid var(--ok)}
+.find-card.warn{border-top:3px solid var(--warn)}
+.find-card.ok .find-card-hd{color:var(--ok)}
+.find-card.warn .find-card-hd{color:var(--warn)}
+.find-list{list-style:none}
+.find-list li{padding:6px 0 6px 18px;position:relative;font-size:11.5px;color:var(--text2);line-height:1.7;border-bottom:1px dashed var(--border2)}
+.find-list li:last-child{border-bottom:none}
+.find-list li::before{content:"";position:absolute;left:0;top:13px;width:7px;height:7px;border-radius:50%}
+.find-card.ok .find-list li::before{background:var(--ok)}
+.find-card.warn .find-list li::before{background:var(--warn)}
+.find-list li strong{color:var(--text);font-weight:700}
+.find-list li code{background:var(--surface2);padding:1px 5px;border-radius:3px;color:var(--blue);font-size:10.5px;border:1px solid var(--border2)}
+
+/* ── ROADMAP ─────────────────────────────────────── */
+.rm-row{display:grid;grid-template-columns:100px 1fr 120px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px dashed var(--border2)}
+.rm-row:last-child{border-bottom:none}
+.rm-phase{font-size:14px;font-weight:800;color:var(--blue)}
+.rm-desc{font-size:13.5px;color:var(--text2);line-height:1.65}
+.rm-desc strong{color:var(--text);font-weight:700}
+.rm-desc small{display:block;font-size:11.5px;color:var(--text3);margin-top:4px;line-height:1.5}
+.rm-desc code{background:var(--surface2);border:1px solid var(--border2);padding:1px 5px;border-radius:3px;color:var(--blue);font-size:11.5px}
+.rm-status{text-align:center;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:12px;display:inline-block}
+.rm-status.now{background:var(--ok);color:#fff}
+.rm-status.next{background:var(--warn);color:#fff}
+.rm-status.future{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+.rm-status.done{background:var(--blue);color:#fff}
+.rm-status.skip{background:#888;color:#fff}
+.rm-tag-outside{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:transparent;color:var(--text3);border:1px dashed var(--text3);margin-left:8px;letter-spacing:.3px;vertical-align:middle}
+
+/* ── 5-LAYER + RAG 전략 ───────────────────────── */
+.layer-intro{font-size:12.5px;color:var(--text2);margin-bottom:10px;line-height:1.7}
+.layer-intro strong{color:var(--text)}
+.layer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0 14px}
+.layer-card{
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:5px;
+  padding:12px 14px;
+  position:relative;
+}
+.layer-card.hot{
+  background:var(--blue-bg);
+  border-color:var(--blue);
+}
+.layer-num{
+  position:absolute;top:8px;right:12px;
+  font-size:22px;color:var(--blue);font-weight:800;
+  opacity:.35;line-height:1;
+}
+.layer-title{font-size:13.5px;font-weight:800;color:var(--text);margin-bottom:5px;padding-right:24px}
+.layer-meta{font-size:11px;color:var(--text3);margin-bottom:7px;font-weight:600}
+.layer-meta .roi-g{color:var(--ok);font-weight:700}
+.layer-meta .roi-y{color:var(--warn);font-weight:700}
+.layer-body{font-size:12px;color:var(--text2);line-height:1.65}
+.layer-body strong{color:var(--text)}
+.layer-body em{font-style:normal;color:var(--text3);font-size:11.5px}
+
+.rag-detail{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:5px;
+  padding:12px 14px;
+  margin:14px 0;
+}
+.rag-title{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:9px;text-transform:uppercase;letter-spacing:.4px}
+.rag-detail table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:0}
+.rag-detail th{text-align:left;font-weight:700;color:var(--text3);padding:7px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)}
+.rag-detail td{padding:8px;border-bottom:1px dashed var(--border2);color:var(--text2);line-height:1.5}
+.rag-detail td:first-child{color:var(--text);font-weight:700;width:140px;white-space:nowrap}
+.rag-detail td code{background:var(--surface2);border:1px solid var(--border2);padding:1px 5px;border-radius:2px;color:var(--blue);font-size:11px}
+.rag-tech{font-size:12px;color:var(--text2);line-height:1.7;margin-top:9px;padding-top:9px;border-top:1px dashed var(--border2)}
+.rag-tech strong{color:var(--text)}
+.rag-tech code{background:var(--surface2);border:1px solid var(--border2);padding:1px 5px;border-radius:2px;color:var(--blue);font-size:11px}
+
+.layer-priority{
+  background:var(--surface2);
+  border-radius:5px;
+  padding:10px 14px;
+  margin:14px 0;
+}
+.priority-row{
+  display:grid;
+  grid-template-columns:130px 1fr;
+  gap:12px;
+  padding:8px 0;
+  border-bottom:1px dashed var(--border2);
+  font-size:12.5px;
+  align-items:center;
+}
+.priority-row:last-child{border-bottom:none}
+.priority-row .period{font-weight:800;color:var(--blue);font-size:12.5px}
+.priority-row .actions{color:var(--text2);line-height:1.55}
+.priority-row .actions strong{color:var(--text)}
+.priority-row .actions em{font-style:normal;color:var(--text3);font-size:11.5px}
+
+.layer-conclusion{
+  background:var(--ok-bg);
+  border:1px solid var(--ok);
+  border-left:3px solid var(--ok);
+  border-radius:4px;
+  padding:11px 14px;
+  font-size:12.5px;
+  color:var(--text2);
+  line-height:1.75;
+  margin-top:14px;
+}
+.layer-conclusion strong{color:var(--ok);font-weight:800}
+.layer-conclusion .key{color:var(--text);font-weight:800;background:rgba(255,255,255,.5);padding:1px 5px;border-radius:3px}
+
+/* ── RAG 검색 도구 카드 (bge-m3 + ChromaDB) ───────────────────── */
+.rag-tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(max-width:760px){.rag-tools-grid{grid-template-columns:1fr}}
+.rag-tool-card{background:var(--surface2);border:1px solid var(--border2);border-radius:5px;padding:11px 13px}
+.rag-tool-name{font-size:14px;font-weight:800;color:var(--blue);margin-bottom:2px;font-family:Consolas,monospace}
+.rag-tool-role{font-size:11.5px;color:var(--text3);margin-bottom:8px;font-style:italic;font-weight:600}
+.rag-tool-list{list-style:none;padding:0;margin:0}
+.rag-tool-list li{padding:3px 0 3px 12px;font-size:12px;color:var(--text2);line-height:1.6;position:relative}
+.rag-tool-list li::before{content:"·";position:absolute;left:3px;top:3px;color:var(--blue);font-weight:800;font-size:14px}
+.rag-tool-list li strong{color:var(--text);font-weight:700}
+.rag-tool-list li code{background:#fff;border:1px solid var(--border2);padding:0 4px;border-radius:2px;color:var(--blue);font-size:10.5px}
+
+/* ── LoRA 학습 상세 카드 ───────────────────── */
+.lora-detail{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:5px;
+  padding:12px 14px;
+  margin:14px 0;
+}
+.lora-title{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px}
+.lora-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.lora-step{
+  background:var(--surface2);
+  border-left:3px solid var(--blue);
+  border-radius:4px;
+  padding:10px 12px;
+}
+.lora-step-head{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.lora-step-num{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--blue);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;flex-shrink:0;
+}
+.lora-step-title{font-size:12.5px;font-weight:800;color:var(--text)}
+.lora-step-body{font-size:11.5px;color:var(--text2);line-height:1.7}
+.lora-step-body strong{color:var(--text);font-weight:700}
+.lora-step-body code{background:#fff;border:1px solid var(--border2);padding:1px 5px;border-radius:2px;color:var(--blue);font-size:11px}
+.lora-step-body em{font-style:normal;color:var(--text3);font-size:11px}
+
+/* ── 셋업 체크리스트 (FCM이 실제 해야 할 일) ───────────────────── */
+.setup-checklist{
+  background:#fff8e1;
+  border:1px solid #ffc107;
+  border-left:3px solid #ff8f00;
+  border-radius:5px;
+  padding:12px 14px;
+  margin:14px 0;
+}
+.setup-title{font-size:12.5px;font-weight:800;color:#e65100;margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px}
+.setup-step{
+  display:grid;
+  grid-template-columns:36px 1fr;
+  gap:10px;
+  align-items:start;
+  padding:9px 0;
+  border-bottom:1px dashed #ffd180;
+  font-size:12px;
+}
+.setup-step:last-child{border-bottom:none}
+.setup-step-num{
+  width:30px;height:30px;border-radius:50%;
+  background:#ff8f00;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;
+}
+.setup-step-num.major{background:#c62828}
+.setup-step-body strong{color:var(--text);font-weight:800;display:block;margin-bottom:3px;font-size:12.5px}
+.setup-step-body code{background:#fff;border:1px solid #ffd180;padding:1px 6px;border-radius:3px;color:#e65100;font-size:11px;font-family:Consolas,monospace}
+.setup-step-body em{font-style:normal;color:var(--text3);font-size:11px;display:block;margin-top:3px}
+.setup-step-effort{
+  text-align:right;font-size:11px;font-weight:800;
+  color:var(--text2);background:#fff;
+  padding:4px 8px;border-radius:10px;border:1px solid #ffd180;
+  white-space:nowrap;align-self:center;
+}
+.setup-step-effort.major{background:#c62828;color:#fff;border-color:#c62828}
+.setup-summary{
+  margin-top:10px;padding-top:10px;border-top:1px dashed #ffd180;
+  font-size:12px;color:var(--text);line-height:1.65;font-weight:600;
+}
+.setup-summary strong{color:#c62828;font-weight:800}
+
+/* ── 본질 이해 박스 (bge-m3/ChromaDB 비유) ───────────────────── */
+.rag-concept{
+  background:var(--ok-bg);
+  border:1px solid var(--ok);
+  border-left:3px solid var(--ok);
+  border-radius:5px;
+  padding:13px 15px;
+  margin:14px 0;
+}
+.rag-concept-title{font-size:12.5px;font-weight:800;color:var(--ok);margin-bottom:11px;text-transform:uppercase;letter-spacing:.4px}
+.rag-concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(max-width:760px){.rag-concept-grid{grid-template-columns:1fr}}
+.rag-concept-card{background:#fff;border:1px solid #c8e6c9;border-radius:4px;padding:11px 13px}
+.rag-concept-name{font-size:14px;font-weight:800;color:var(--ok);margin-bottom:4px;font-family:Consolas,monospace}
+.rag-concept-line{font-size:13px;color:var(--text);margin-bottom:9px;line-height:1.6;font-weight:600}
+.rag-concept-line strong{color:var(--ok);font-weight:800}
+.rag-concept-example{background:#f0f9f0;border:1px solid #c8e6c9;border-radius:3px;padding:8px 10px;font-size:11.5px;color:var(--text2);line-height:1.75;margin-bottom:8px;font-family:Consolas,monospace}
+.rag-concept-example code{background:#fff;border:1px solid #c8e6c9;padding:0 4px;border-radius:2px;color:var(--ok);font-size:11px}
+.rag-concept-analogy{font-size:11.5px;color:var(--text2);line-height:1.7;padding-top:7px;border-top:1px dashed #c8e6c9}
+.rag-concept-analogy strong{color:var(--ok);font-weight:800}
+.rag-flow-explain{background:#fff;border:1px solid #c8e6c9;border-radius:4px;padding:11px 13px}
+.rag-flow-explain > strong{display:block;font-size:12.5px;color:var(--ok);margin-bottom:9px;font-weight:800;letter-spacing:.3px}
+.rag-flow-steps{display:flex;flex-direction:column;gap:7px}
+.rag-flow-step{font-size:12px;color:var(--text2);line-height:1.7;padding:7px 10px;background:#f0f9f0;border-radius:3px;border-left:2px solid var(--ok)}
+.rag-flow-step strong{color:var(--text);font-weight:700}
+.rag-flow-step code{background:#fff;border:1px solid #c8e6c9;padding:0 4px;border-radius:2px;color:var(--ok);font-size:11px}
+
+/* ── TOOL DESIGN BLOCK ─────────────────────────────────────── */
+.td-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+@media(max-width:760px){.td-grid{grid-template-columns:1fr}}
+.td-card{background:var(--surface2);border:1px solid var(--border2);border-radius:4px;padding:10px 12px}
+.td-card-hd{font-size:11px;font-weight:700;color:var(--blue);margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.td-card-hd.dom{color:var(--ok)}
+.td-card pre{background:#fff;border:1px solid var(--border2);border-radius:3px;padding:8px 10px;font-size:10.5px;color:var(--text);line-height:1.5;overflow-x:auto}
+.td-card pre .cm{color:var(--text3)}
+.td-card pre .kw{color:var(--blue);font-weight:700}
+.td-card pre .fn{color:var(--ok);font-weight:700}
+.td-card pre .str{color:var(--bad)}
+
+/* ── HANDBOOK ─────────────────────────────────────── */
+.hbook-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.hbook-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:5px;
+  padding:11px 13px;transition:all .15s;
+}
+.hbook-card:hover{border-color:var(--blue);box-shadow:0 2px 8px rgba(74,115,150,.12);transform:translateY(-1px)}
+.hbook-tag{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:8px;background:var(--blue-bg);color:var(--blue);margin-bottom:5px;border:1px solid var(--blue)}
+.hbook-tag.issue{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.hbook-tag.pattern{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.hbook-tag.ai{background:#f3e5f5;color:#6a1b9a;border-color:#9c27b0}
+.hbook-term{font-size:13px;font-weight:800;color:var(--text);margin-bottom:3px}
+.hbook-def{font-size:11px;color:var(--text2);line-height:1.6}
+
+/* ── FOOTER ─────────────────────────────────────── */
+.foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--border);font-size:10.5px;color:var(--text3);text-align:center;line-height:1.7}
+.foot strong{color:var(--text2)}
+.foot code{background:var(--surface);border:1px solid var(--border2);padding:1px 5px;border-radius:3px;color:var(--blue);font-size:10px}
+
+/* ── 맨 위로 버튼 ───────────────────────────────── */
+.scroll-top-btn{
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  width:42px;
+  height:42px;
+  background:var(--blue);
+  color:#fff;
+  border:none;
+  border-radius:50%;
+  font-size:18px;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.18);
+  display:none;
+  z-index:1000;
+  transition:background .15s, transform .15s;
+  align-items:center;
+  justify-content:center;
+}
+.scroll-top-btn.visible{display:flex}
+.scroll-top-btn:hover{background:var(--blue-d);transform:translateY(-2px)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ── HEADER ───────────────────────────────── -->
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-badge">FCM AI 사용 현황 보고 · 2026-04-27</div>
+      <div class="hdr-meta">FCM 팀 · S/4HANA PCE 2025 · CEQ 검증</div>
+    </div>
+    <h1><strong>데이터 유출 없이 자연어 대화로 SAP 전표 생성</strong></h1>
+    <p>2026-04-26 CEQ 검증 — 본 자료는 <code>BELNR 3100000034</code> 생성 흐름을 단계별로 재현합니다.</p>
+  </div>
+
+  <!-- ── AI 용어 30초 요약 (AI 모르시는 분 펼치세요) ───────────────────── -->
+  <details class="glossary" open>
+    <summary>AI 용어 30초 요약 — 본문 읽기 전 참고 (이미 아시면 접고 진행) <small>9개 핵심 용어</small></summary>
+    <div class="glossary-grid">
+      <div class="glossary-item"><strong>LLM</strong>AI가 자연어를 이해·응답하는 핵심 엔진 (예: ChatGPT). 본 PoC는 <strong>로컬에서 실행되는</strong> LLM 사용 → 데이터 외부 유출 0</div>
+      <div class="glossary-item"><strong>35B / 70B</strong>AI 모델 파라미터 수 (Billion). 35B=350억개. 클수록 똑똑하나 메모리·GPU 더 필요. 70B는 약 2배 자원</div>
+      <div class="glossary-item"><strong>Ollama</strong>로컬 PC에서 LLM을 무료로 실행하는 도구 (오픈소스). 외부 서버 호출 X = 사번·금액 외부 유출 0</div>
+      <div class="glossary-item"><strong>Open WebUI</strong>Ollama용 채팅 화면 (ChatGPT 같은 UI). 오픈소스, 사내 PC에 설치. 본 PoC의 사용자 진입점</div>
+      <div class="glossary-item"><strong>MCP</strong>Model Context Protocol — AI가 다른 시스템(SAP 등)을 호출할 때 쓰는 <strong>표준 통신 규약</strong> (Anthropic 2024 발표, 업계 표준화 중)</div>
+      <div class="glossary-item"><strong>mcpo</strong>MCP를 일반 REST API로 변환하는 변환기. Open WebUI가 MCP를 직접 못 쓰므로 중간에 위치 (브리지)</div>
+      <div class="glossary-item"><strong>RAG</strong>"답할 때 회사 매뉴얼 보고 답해" — 자료 검색 후 AI에게 참고용으로 주입하는 방식. <strong>환각 차단 + 출처 추적</strong></div>
+      <div class="glossary-item"><strong>LoRA</strong>"회사 데이터로 가볍게 추가 학습" — 베이스 35B 모델 + 200MB 어댑터 = 회사 전용 모델. SAP의 BADI Enhancement와 같은 패턴</div>
+      <div class="glossary-item"><strong>GPU</strong>AI 추론용 가속 칩. NVIDIA A100/H100 = 데이터센터급 (1,500만~5,000만원). Mac Studio M4 Ultra = 통합 메모리 192GB까지</div>
+    </div>
+  </details>
+
+  <!-- ── ARCHITECTURE ───────────────────────────────── -->
+  <div class="sec">
+    <div class="sec-title">시스템 아키텍처 <small>· 한국어 입력에서 전표 생성까지 6 hop</small></div>
+    <div class="arch-flow">
+      <div class="arch-node user">현업<small>한국어<br>대화 입력</small></div>
+      <div class="arch-arrow">▶</div>
+      <div class="arch-node">Open WebUI<small>AI 채팅 UI<br>(오픈소스)</small></div>
+      <div class="arch-arrow">⇄</div>
+      <div class="arch-node local">Ollama qwen3.5:35b<small>로컬 AI 모델<br>외부 유출 0</small></div>
+      <div class="arch-arrow">▶</div>
+      <div class="arch-node">mcpo<small>AI↔SAP<br>연결 변환기</small></div>
+      <div class="arch-arrow">▶</div>
+      <div class="arch-node">mcp-fcm<small>FCM 회계<br>도구 서버</small></div>
+      <div class="arch-arrow">▶</div>
+      <div class="arch-node sap">SAP CEQ100<small>회계 OData<br>서비스</small></div>
+      <div class="arch-arrow">▶</div>
+      <div class="arch-node sap">BKPF / BSEG<small>SAP 회계 전표<br>테이블 (BELNR)</small></div>
+    </div>
+  </div>
+
+  <!-- ── FLOW BAR ───────────────────────────────── -->
+  <div class="fa-bar">
+    <button class="fa-btn" id="btnPlay" onclick="faTogglePlay()">▶ 자동재생</button>
+    <button class="fa-btn fa-btn-outline" onclick="faGo(-1)">◀ 이전</button>
+    <button class="fa-btn fa-btn-outline" onclick="faGo(1)">다음 ▶</button>
+    <button class="fa-btn fa-btn-outline" onclick="faReset()">↺ 처음</button>
+    <span class="fa-lbl" style="margin-left:auto">속도:
+      <select id="speedSel" onchange="faSpeedChange()">
+        <option value="3000">빠름</option>
+        <option value="5000" selected>보통</option>
+        <option value="8000">느림</option>
+      </select>
+    </span>
+    <span class="fa-lbl">단계 <strong id="stepLbl">1/6</strong></span>
+    <span class="fa-lbl" style="font-size:10px;color:var(--text3);border-left:1px solid var(--border);padding-left:10px;margin-left:6px">키보드: Space=재생 · ←→=단계 · Home=처음</span>
+  </div>
+
+  <!-- ── STEP NAV ───────────────────────────────── -->
+  <div class="fa-sbar" id="sbar"></div>
+
+  <!-- ── MAIN 2-PANEL ───────────────────────────────── -->
+  <div class="main">
+    <div class="panel">
+      <div class="panel-head">웹전표 AI 채팅 (Open WebUI 재현)</div>
+      <div class="panel-body chat-body" id="chat"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">단계별 동작 — IN / OUT / 안티패턴</div>
+      <div class="panel-body" id="steps"></div>
+    </div>
+  </div>
+
+  <!-- ── FINDINGS ───────────────────────────────── -->
+  <details class="dsec">
+    <summary>달성 사항 / 해결 필요 (Findings) <small>· 5건 ✓ + 3건 ⚠</small></summary>
+  <div class="find">
+    <div class="find-card ok">
+      <div class="find-card-hd">✓ 달성 사항 (PoC 검증)</div>
+      <ul class="find-list">
+        <li><strong>자연어 → 전표 1분</strong> — qwen3.5 추론 + SAP POST 649ms (로그 측정값)</li>
+        <li><strong>4건 연속 성공</strong> — BELNR 3100000031~34, MsgType 'S' 100%</li>
+        <li><strong>멱등성 가드</strong> — <code>client_ref_id</code> UUID로 중복 전표 차단</li>
+        <li><strong>데이터 외부 유출 0건</strong> — 로컬 LLM, 사번/금액 외부 송출 없음</li>
+        <li><strong>Tool 시그니처 4필드</strong> — 75 SAP 필드 중 사번·일자·금액·가맹점만 노출</li>
+      </ul>
+    </div>
+    <div class="find-card warn">
+      <div class="find-card-hd">⚠ 해결 필요 (Open Issues)</div>
+      <ul class="find-list">
+        <li><strong>한국어 출력 품질 + 맥락 이해력</strong><br>qwen3.5:35b 응답이 기계번역체·어색한 표현으로 나옴. 도메인 룰(계정결정·부가세) 부족 시 <abbr title="AI가 사실이 아닌 것을 그럴듯하게 만들어내는 현상">환각</abbr> 위험.<br>해결: <strong>"맥락 이해력 5-Layer" 단계적 전략</strong> — ① Tool 정의 → ② System Prompt → ③ <strong>전표 자료 정리</strong>(<abbr title="답할 때마다 회사 매뉴얼·룰을 검색해서 참고하는 방식 (Retrieval Augmented Generation)">RAG</abbr>) → ④ <abbr title="회사 데이터로만 가볍게 추가 학습하는 방법 (Low-Rank Adaptation)">LoRA</abbr> → (필요 시) ⑤ 70B 모델. <strong>아래 "맥락 이해력 향상 전략" 섹션 참조</strong>.</li>
+        <li><strong>서버 인프라 부족 — 가장 큰 병목</strong><br>현재 Mac Studio 메모리로 35B 모델이 한계. 한국어 매끄러운 응답엔 <strong>70B+ 모델 필요 → 추가 투자 필수</strong>.<br>옵션: ① Mac Studio M4 Ultra 192GB · ② NVIDIA A100/H100 추론 서버 · ③ 사내 GPU 자원 공유. <strong>본 PoC 운영 확대 시 가장 먼저 부딪히는 제약 — 임원 결정 사항.</strong></li>
+        <li><strong>우남증빙 ↔ SAP 연동 (Phase 3 prep)</strong><br>영수증 첨부 한 번 → 전표 + 우남증빙 동시 처리. <strong>기존 2단계 → 1단계 단축, 증빙 누락 0</strong>. SAP-우남증빙 연동 RFC/API 빌드 필요 — 상세는 <strong>TO-BE 로드맵 Phase 3</strong> 참조.</li>
+      </ul>
+    </div>
+  </div>
+  </details>
+
+  <!-- ── 맥락 이해력 5-LAYER + RAG ───────────────────────────────── -->
+  <details class="dsec" open>
+    <summary>맥락 이해력 향상 전략 — 5-Layer + RAG <small>· 한국어 품질 · "전표 생성 특화"의 진짜 답</small></summary>
+  <div class="sec">
+    <p class="layer-intro">
+      맥락 이해력은 <strong>단일 기술이 아니라 5층의 합산</strong>. <strong>특히 ③번은 거창한 신규 개발이 아니라 FCM이 이미 가진 자료를 AI가 참고하게 정리하는 작업</strong> — 새로 만들 거 없음. 70B 모델 구매 전 ①~④를 단계적 적용하면 <strong>회사 특화 35B(LoRA)가 일반 70B를 이길 가능성</strong>이 큼. ①~③은 비용 0, 1~2주 내 즉시 효과.
+    </p>
+
+    <div class="layer-grid">
+      <div class="layer-card">
+        <div class="layer-num">①</div>
+        <div class="layer-title">Tool 정의 강화</div>
+        <div class="layer-meta">즉시 · 0원 · <span class="roi-g">🟢 ROI 높음</span></div>
+        <div class="layer-body">tool docstring에 발화 예시 8~10개 박제. LLM이 in-context로 학습 → <strong>도구 매칭 정확도 30~50% 상승</strong>.</div>
+      </div>
+      <div class="layer-card">
+        <div class="layer-num">②</div>
+        <div class="layer-title">System Prompt</div>
+        <div class="layer-meta">즉시 · 0원 · <span class="roi-g">🟢 ROI 높음</span></div>
+        <div class="layer-body">FCM 페르소나 + 디폴트(오늘/KRW/1200) + 어휘사전 + 모호함 처리 룰. 한국어 톤 일관화.</div>
+      </div>
+      <div class="layer-card hot">
+        <div class="layer-num">③</div>
+        <div class="layer-title">전표 자료 정리·검색 (RAG)</div>
+        <div class="layer-meta">1~2주 · 0원 · <span class="roi-g">🟢 ROI 높음</span></div>
+        <div class="layer-body">FCM이 <strong>이미 가진 자료</strong>(계정결정표·부가세룰·메시지사전·사규)를 정리해서 AI가 답할 때 참고하게 함. <strong>새로 만들 거 없음 — 정리만</strong>. 환각 차단 + 출처 추적 (감사 친화).</div>
+      </div>
+      <div class="layer-card hot">
+        <div class="layer-num">④</div>
+        <div class="layer-title">LoRA Fine-tuning</div>
+        <div class="layer-meta">1~2개월 · GPU 1대 1~2일 · <span class="roi-y">🟡 ROI 중</span></div>
+        <div class="layer-body">과거 전표 → 발화 페어 데이터셋(1,000~5,000) → qwen3.5:35b LoRA 어댑터 학습. <strong>"전표 생성 특화"의 진짜 답</strong> — 회사 전용 모델 자산.</div>
+      </div>
+      <div class="layer-card">
+        <div class="layer-num">⑤</div>
+        <div class="layer-title">70B 모델 교체</div>
+        <div class="layer-meta">3~6개월 · 1.5~5천만원 · <span class="roi-y">🟡 ROI 중</span></div>
+        <div class="layer-body">①~④ 한 후에도 부족하면 평가 → 도입. <em>마지막 수단. ④로 회사 LoRA 어댑터 만들면 35B+LoRA가 일반 70B 이길 가능성 큼.</em></div>
+      </div>
+    </div>
+
+    <div class="layer-priority">
+      <div class="priority-row"><div class="period">지금</div><div class="actions"><strong>① + ②</strong> — Tool docstring 발화 예시 + System prompt FCM 페르소나·디폴트 룰</div></div>
+      <div class="priority-row"><div class="period">다음</div><div class="actions"><strong>③</strong> — <strong>전표 자료 정리·검색 셋업</strong>. <em>Phase 2 시작 전 깔고 가는 단계 (Phase 1.5)</em></div></div>
+      <div class="priority-row"><div class="period">중기</div><div class="actions"><strong>④</strong> — LoRA 데이터셋 구축 + 학습. <em>회사 전용 모델 자산화</em></div></div>
+      <div class="priority-row"><div class="period">장기</div><div class="actions"><strong>⑤</strong> — 70B 모델 PoC 평가 후 도입 결정. <em>①~④ 결과 들고 의사결정</em></div></div>
+    </div>
+
+    <div class="layer-conclusion">
+      <strong>핵심 메시지</strong> — 70B 모델 구매는 ④까지 한 후 평가. ①~④에 0~소액 비용으로 가능한 것을 안 하고 70B부터 사면 <span class="key">돈만 쓰고 효과 한정적</span>. <span class="key">"전표 생성 특화" = LoRA(④)</span> — 회사 데이터로 학습한 어댑터가 진짜 차별화. 모델이 바뀌어도 <strong>학습 데이터셋·RAG 지식베이스는 자산으로 남음</strong>.
+    </div>
+  </div>
+  </details>
+
+  <!-- ── ③ RAG 상세 (sub-section) ───────────────────────────── -->
+  <details class="dsec">
+    <summary>③ RAG — 자료·도구·셋업 상세 <small>· 본질 이해 · 기술 스펙 · 셋업 체크리스트</small></summary>
+  <div class="sec">
+
+    <div class="rag-detail">
+      <div class="rag-title">전표 관련 자료 4종 — FCM 기보유 자산 그대로 정리</div>
+      <table>
+        <thead>
+          <tr><th>지식 카테고리</th><th>출처</th><th>용도 / 효과</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>계정 결정표</td><td><code>ZTFI_ACCT_RULE</code> / 회사 매뉴얼</td><td>"스타벅스 → 회의비 51107011" 자동 매핑, 환각 차단</td></tr>
+          <tr><td>부가세 룰</td><td>FCM 회계 매뉴얼</td><td>공제·불공제 판정 (간이과세, 면세사업자, 접대비 등)</td></tr>
+          <tr><td>메시지 사전</td><td>직전 챗봇_PoC <code>메시지_사전_v1.md</code> 60+건</td><td>SAP 에러 → 한국어 해석·해결책 즉시 제시</td></tr>
+          <tr><td>회사 사규</td><td>인사·재무 규정</td><td>한도·승인·예외 룰 (한도 초과 시 결재선 추가)</td></tr>
+        </tbody>
+      </table>
+      <div class="rag-tech">
+        <strong>요약</strong>: <strong>소프트웨어 무료 + GPU 추가 불필요 = 추가 비용 0</strong>. 단 <strong>설치·자료 정리·코딩 작업은 있음</strong> (아래 셋업 체크리스트 참조). 둘 다 로컬 실행 → 데이터 외부 유출 0. <strong>직전 챗봇_PoC에서 같은 도구 검증 끝</strong> — 새 도구 발굴·평가 단계는 생략.
+      </div>
+    </div>
+
+    <div class="rag-concept">
+      <div class="rag-concept-title">한 문장으로 이해하기 — bge-m3와 ChromaDB는 본질적으로 무엇인가</div>
+      <div class="rag-concept-grid">
+        <div class="rag-concept-card">
+          <div class="rag-concept-name">bge-m3</div>
+          <div class="rag-concept-line">단어·문장을 <strong>"의미 좌표"</strong>로 바꿔주는 변환기</div>
+          <div class="rag-concept-example">
+"스타벅스" → [0.23, -0.41, 0.87, ..., 0.12]<br>
+"별다방"   → [0.21, -0.38, 0.85, ..., 0.14]  ← 좌표 가까움 = 의미 비슷<br>
+"택시"     → [-0.55, 0.71, 0.02, ..., -0.33]  ← 좌표 멀음 = 의미 다름
+          </div>
+          <div class="rag-concept-analogy">
+            <strong>SAP 비유</strong>: SE11 도메인이 "단어 → 정의"라면, 임베딩은 "단어 → 좌표". 이 변환을 거치면 컴퓨터가 비로소 "스타벅스 ≈ 별다방"을 알 수 있게 됨. 좌표 차원은 1024개 숫자 — 사람이 읽을 의미는 없고 의미 비교용.
+          </div>
+        </div>
+        <div class="rag-concept-card">
+          <div class="rag-concept-name">ChromaDB</div>
+          <div class="rag-concept-line">좌표를 저장하고 <strong>"의미가 비슷한 것 찾아줘"</strong>를 처리하는 저장소</div>
+          <div class="rag-concept-example">
+일반 DB (SE16):  <code>WHERE NAME = '스타벅스'</code>  ← 정확 일치만<br>
+벡터 DB:        <code>의미 ≈ '스타벅스'</code>          ← 별다방·이디야도 함께
+          </div>
+          <div class="rag-concept-analogy">
+            <strong>SAP 비유</strong>: SE16N의 정확 일치 검색이 일반 DB라면, 벡터 DB는 "비슷한 가맹점 그룹"을 한 번에 찾는 도구. "스타벅스 회의비"로 검색했을 때 "이디야 회의비"·"투썸 회의비" 사례까지 함께 끌어와서 AI에게 보여줌.
+          </div>
+        </div>
+      </div>
+      <div class="rag-flow-explain">
+        <strong>둘이 합쳐서 어떻게 동작하는가 — RAG 전체 흐름 4단계</strong>
+        <div class="rag-flow-steps">
+          <div class="rag-flow-step"><strong>1. 미리 한 번 (셋업 시)</strong> — FCM 회계 매뉴얼·계정결정표·메시지사전 → <code>bge-m3</code>가 각 페이지를 좌표로 변환 → <code>ChromaDB</code>에 저장</div>
+          <div class="rag-flow-step"><strong>2. 사용자 질문 (실시간)</strong> — "스타벅스 어떻게 처리해?" → 질문도 <code>bge-m3</code>가 좌표로 변환</div>
+          <div class="rag-flow-step"><strong>3. 의미 검색</strong> — <code>ChromaDB</code>가 질문 좌표와 가장 가까운 매뉴얼 페이지 top 3 추출 (정확 일치 아니라 의미 일치)</div>
+          <div class="rag-flow-step"><strong>4. AI에게 전달</strong> — "이 3페이지 보고 답해줘" → AI가 매뉴얼 내용 기반 답변 + 출처 페이지 자동 표시 (감사 친화)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rag-tools-grid">
+      <div class="rag-tool-card">
+        <div class="rag-tool-name">bge-m3 — 기술 스펙</div>
+        <ul class="rag-tool-list">
+          <li><strong>라이선스</strong>: Apache 2.0 (상업 OK) · 출처: <code>BAAI</code> 베이징 AI 연구원 · HuggingFace 공개</li>
+          <li><strong>차원·입력</strong>: 1024차원 좌표 · 한 번에 8K 토큰까지 처리 (긴 매뉴얼 한 페이지 통째로)</li>
+          <li><strong>메모리</strong>: 약 1.5GB (Q8 가중치)</li>
+          <li><strong>지원 언어</strong>: 한·중·영 등 100+ 언어</li>
+          <li><strong>특이사항</strong>: M3 = dense + sparse + multi-vector 검색을 한 모델이 동시 지원 (대부분 모델은 dense만)</li>
+        </ul>
+      </div>
+      <div class="rag-tool-card">
+        <div class="rag-tool-name">ChromaDB — 기술 스펙</div>
+        <ul class="rag-tool-list">
+          <li><strong>라이선스</strong>: Apache 2.0 · 형태: Python 임베디드 (별도 서버 프로세스 불필요)</li>
+          <li><strong>영속화</strong>: SQLite/DuckDB 기반 — 재시작해도 인덱스 유지</li>
+          <li><strong>검색 기능</strong>: 의미 유사도 + 메타데이터 필터 (부서·날짜·문서종류로 좁히기)</li>
+          <li><strong>운영 규모</strong>: 1M~10M 벡터까지 가능 — FCM 자료 수만 건은 여유</li>
+          <li><strong>대안 비교</strong>: Pinecone(클라우드) / Weaviate(서버형)와 달리 <strong>가장 가볍고 로컬 친화</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="setup-checklist">
+      <div class="setup-title">FCM이 실제 해야 할 일 — 셋업 체크리스트</div>
+      <div class="setup-step">
+        <div class="setup-step-num">1</div>
+        <div class="setup-step-body">
+          <strong>환경 준비 (자동 설치)</strong>
+          <code>ollama pull bge-m3</code> + <code>pip install chromadb</code> — 명령 두 줄. 1.5GB 다운로드 외 추가 비용 0
+          <em>둘 다 사내 PC에 한 번만 설치하면 끝. 이후 자동</em>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="setup-step-num major">2</div>
+        <div class="setup-step-body">
+          <strong>자료 정리 — 가장 큰 작업 (전체 작업의 80%)</strong>
+          ① 계정결정표 → 텍스트/엑셀 (가맹점·키워드 → 계정코드)<br>
+          ② 부가세 룰 → 매뉴얼 형식 (공제·불공제·간이과세·면세사업자 분기)<br>
+          ③ 메시지 사전 → <strong>직전 챗봇_PoC에서 60+건 이미 보유</strong> (그대로 재사용)<br>
+          ④ 사규 PDF/Word → 텍스트 변환 (한도·승인·예외 룰)
+          <em>자료 자체는 회계팀에 이미 존재 — 정리 작업만. FCM 분담으로 진행</em>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="setup-step-num">3</div>
+        <div class="setup-step-body">
+          <strong>인덱싱 코드 — Python 약 100줄</strong>
+          정리한 자료 → bge-m3 임베딩 → ChromaDB 저장. 일회성 스크립트. 자료 변경 시 재실행으로 인덱스 갱신.
+          <em>직전 챗봇_PoC의 <code>embed_knowledge.py</code> 거의 그대로 재사용 가능</em>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="setup-step-num">4</div>
+        <div class="setup-step-body">
+          <strong>mcp-fcm 서버 통합 — Python 약 50줄</strong>
+          사용자 발화 → 관련 자료 top 3건 검색 → LLM 컨텍스트 주입 → 응답에 출처 표시.
+          <code>server.py</code>에 검색 함수 1개 추가 + 도구 description에 RAG 사용 명시.
+        </div>
+      </div>
+      <div class="setup-summary">
+        <strong>실 인건비 외 추가 비용 0원</strong>. 80%가 회계팀 자료 정리 — 코드 작업은 작음. 직전 챗봇_PoC 자산 재활용으로 도구 검증·신규 평가 단계 생략.
+      </div>
+    </div>
+
+  </div>
+  </details>
+
+  <!-- ── ④ LoRA 상세 (sub-section) ───────────────────────────── -->
+  <details class="dsec">
+    <summary>④ LoRA — 학습 상세 <small>· 데이터셋 · 학습 · 평가 · 자산화</small></summary>
+  <div class="sec">
+
+    <div class="lora-detail">
+      <div class="lora-title">LoRA 학습 상세 — 데이터셋·학습·평가·자산화</div>
+      <div class="lora-grid">
+        <div class="lora-step">
+          <div class="lora-step-head">
+            <div class="lora-step-num">1</div>
+            <div class="lora-step-title">데이터셋 — 가장 어려운 부분</div>
+          </div>
+          <div class="lora-step-body">
+            과거 <code>BKPF/BSEG</code> 전표 1,000~5,000건을 자연어 발화로 reverse-engineer.<br>
+            예: <code>BKTXT='카드 스타벅스 강남점'</code> + 사번 + 금액 → "스타벅스에서 7천원 카드결제, 사번 11221024"<br>
+            <strong>만드는 법 3가지 병행</strong>:<br>
+            ① <strong>사람 수동</strong> (FCM 8명 분담, 품질 최고)<br>
+            ② <strong>GPT-4 자동생성 + 검수</strong> (빠름, 학습용 데이터만 외부 호출)<br>
+            ③ <strong>운영 누적</strong> (실사용자 발화·결과 자동 라벨링 — <em>시간 갈수록 좋아짐</em>)
+          </div>
+        </div>
+        <div class="lora-step">
+          <div class="lora-step-head">
+            <div class="lora-step-num">2</div>
+            <div class="lora-step-title">학습 — A100 1대 1~2일</div>
+          </div>
+          <div class="lora-step-body">
+            qwen3.5:35b 베이스 그대로 + <strong>LoRA 어댑터</strong>만 학습. 결과: 200MB 어댑터 파일.<br>
+            <strong>주요 하이퍼파라미터</strong>:<br>
+            · <code>rank=16~32</code> (어댑터 차원, 작을수록 가볍고 빠름)<br>
+            · <code>alpha=32</code> (학습 강도)<br>
+            · <code>target=attention layers</code> (어디에 어댑터 붙일지)<br>
+            <strong>하드웨어</strong>: A100 80GB 1대 1~2일 = <strong>대여 50~100만원</strong> 또는 사내 GPU.<br>
+            <strong>QLoRA</strong>(4-bit 양자화) 사용 시 RTX 4090 24GB로도 가능 — 추가 비용 0.
+          </div>
+        </div>
+        <div class="lora-step">
+          <div class="lora-step-head">
+            <div class="lora-step-num">3</div>
+            <div class="lora-step-title">평가 — 정량 + 현업 블라인드</div>
+          </div>
+          <div class="lora-step-body">
+            ① <strong>검증셋 정량</strong>: 전체 데이터의 10~20%를 학습에서 빼고 평가 (BLEU·BERTScore·perplexity)<br>
+            ② <strong>현업 5명 블라인드 비교</strong>: 베이스 응답 vs 어댑터 응답, 어느 쪽이 자연스러운가 (정성)<br>
+            ③ <strong>도구 호출 정확도</strong>: 같은 발화로 정확한 도구·인자 매칭하는지 (자동 회귀 테스트)<br>
+            <em>한국어 자연도는 정량 측정 한계 — 현업 평가가 결정적</em>
+          </div>
+        </div>
+        <div class="lora-step">
+          <div class="lora-step-head">
+            <div class="lora-step-num">4</div>
+            <div class="lora-step-title">자산화 — 영구 가치</div>
+          </div>
+          <div class="lora-step-body">
+            <strong>데이터셋이 진짜 자산</strong>. 베이스 모델 교체(qwen3.5 → 4.0, 또는 EXAONE 4.0 출시) 시 <strong>어댑터만 재학습 1~2일</strong> — 모델 무관하게 회사 데이터 누적·재사용.<br>
+            <strong>운영 누적 데이터로 분기·반기 자동 재학습 가능</strong> → 시간 갈수록 더 똑똑해지는 구조.<br>
+            <em>모델 트렌드는 빠르게 바뀌어도, 회사 학습 데이터는 영구 자산</em>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  </details>
+
+  <!-- ── TOOL 설계 패턴 ───────────────────────────────── -->
+  <details class="dsec">
+    <summary>Tool 설계 — Hexagonal 패턴 <small>· 기능당 분리 + 백엔드 공유</small></summary>
+  <div class="sec">
+    <p style="font-size:11.5px;color:var(--text2);margin-bottom:6px">
+      LLM-facing은 비즈니스 의도별로 도구를 분리하여 매칭 정확도를 확보하고, 내부 SAP 호출·멱등성·로깅은 공유 도메인 함수로 통합합니다.
+      <strong style="color:var(--text)">"도구 1개 = 기능 1개"</strong> 원칙 + 코드 재사용을 양립시키는 구조.
+    </p>
+    <div class="td-grid">
+      <div class="td-card">
+        <div class="td-card-hd">▸ Adapter — LLM-facing (업무별 분리)</div>
+<pre><span class="cm"># 비즈니스 의도별 분리 — 명확한 도구 매칭</span>
+<span class="kw">@mcp.tool()</span>
+<span class="kw">async def</span> <span class="fn">post_fi_card_expense</span>(pernr, doc_date, amount, merchant):
+    fields = build_card_fields(pernr, doc_date, amount, merchant)
+    <span class="kw">return await</span> <span class="fn">_sap_post</span>(fields)  <span class="cm"># 공유</span>
+
+<span class="kw">@mcp.tool()</span>
+<span class="kw">async def</span> <span class="fn">post_fi_general_expense</span>(pernr, doc_date, amount, vendor, hkont):
+    fields = build_general_fields(pernr, doc_date, amount, vendor, hkont)
+    <span class="kw">return await</span> <span class="fn">_sap_post</span>(fields)  <span class="cm"># 공유</span>
+
+<span class="kw">@mcp.tool()</span>
+<span class="kw">async def</span> <span class="fn">post_fi_reverse_document</span>(belnr, gjahr, reason):
+    <span class="cm"># HITL 2-step (validate → confirm → execute)</span>
+    ...</pre>
+      </div>
+      <div class="td-card">
+        <div class="td-card-hd dom">▸ Domain — Backend (공유 함수)</div>
+<pre><span class="cm"># SAP 호출 / 멱등성 / 로깅 — 한 군데에서 유지보수</span>
+<span class="kw">async def</span> <span class="fn">_sap_post</span>(fields, client_ref_id=<span class="kw">None</span>):
+    <span class="cm"># 1. 멱등성 체크</span>
+    <span class="kw">if</span> client_ref_id <span class="kw">in</span> _idempotency_cache:
+        <span class="kw">return</span> _idempotency_cache[client_ref_id]
+    <span class="cm"># 2. CSRF + Basic Auth + POST</span>
+    sap = ODataClient(...)
+    resp = <span class="kw">await</span> sap.post(<span class="str">"/sap/opu/odata/sap/.../ZCardDocumentSet"</span>, fields)
+    <span class="cm"># 3. 응답 분석 → 캐시 → 리턴</span>
+
+<span class="kw">def</span> <span class="fn">_resolve_lifnr_from_pernr</span>(pernr): ...   <span class="cm"># 마스터 lookup</span>
+<span class="kw">def</span> <span class="fn">_determine_hkont_from_merchant</span>(m): ... <span class="cm"># 계정 결정 룰</span>
+<span class="kw">def</span> <span class="fn">_calc_vat</span>(amount, waers): ...           <span class="cm"># 부가세 계산</span></pre>
+      </div>
+    </div>
+  </div>
+  </details>
+
+  <!-- ── TO-BE ROADMAP ───────────────────────────────── -->
+  <details class="dsec" open>
+    <summary>TO-BE 로드맵 <small>· FCM 팀 AI 자동화 4단계</small></summary>
+  <div class="sec">
+    <div class="rm-row">
+      <div class="rm-phase">Phase 1</div>
+      <div class="rm-desc"><strong>PoC 전표 생성 완료</strong> — 자연어 입력 → 법인카드 회계전표(<abbr title="SAP 회계전표 번호 (Document Number)">BELNR</abbr>) 자동 생성. ZFCM_CARD_POSTING_SRV <abbr title="HTTP/JSON 기반 SAP 표준 통신 프로토콜">OData</abbr> 실호출, CEQ에서 BELNR 31~34 4건 생성 검증
+        <small>잔여: <code>Waers="KRW"</code> 명시로 금액 100배 이슈 finalize</small></div>
+      <span class="rm-status done">완료</span>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase">Phase 2</div>
+      <div class="rm-desc"><strong>법인카드 미생성 전표 리스트 조회 + 일괄 생성</strong> — "이번 주 카드 미생성 보여줘" → 리스트 표시 → 사용자 선택 → 일괄 POST. <code>ZFIR0132</code> 자연어 인터페이스화
+        <small>현업 가치 최대 (월말 정산 수동작업 → 수 분 단축). <abbr title="Human-In-The-Loop — 중요 단계에서 사람이 확인하는 패턴">HITL</abbr> 2-step (validate→confirm) + <abbr title="같은 요청을 여러 번 보내도 결과는 한 번만 발생하는 성질 — 중복 전표 차단">멱등성</abbr> per row 필수</small></div>
+      <span class="rm-status next">다음</span>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase">Phase 3</div>
+      <div class="rm-desc"><strong>OCR 영수증 → 일반경비 전표 + 우남증빙 자동 업로드</strong> — 대화창에 영수증 사진 첨부 → <strong>Vision-Language 로컬 OCR 모델</strong>(qwen2.5-VL 계열)로 금액·일자·가맹점 추출 → <code>ZFIR0053</code> 전표 생성 + <strong>우남증빙 시스템에 영수증 자동 업로드</strong>
+        <small>기존 2단계(전표 생성 → 별도 증빙 업로드) → 신규 1단계(첨부 한 번 = 전표+증빙 동시). <strong>현업 작업량 절반 + 증빙 누락 0</strong>. 한국어 영수증 OCR 정확도 검증 + SAP·우남증빙 연동 빌드 필요</small></div>
+      <span class="rm-status future">예정</span>
+    </div>
+    <div class="rm-row">
+      <div class="rm-phase">Phase 4</div>
+      <div class="rm-desc"><strong><abbr title="Single Sign-On — 한 번 로그인으로 여러 시스템 접근">SSO</abbr> <abbr title="Active Directory — 회사 사용자·권한 통합 관리 시스템">AD</abbr> 연동 + 비밀번호 초기화</strong> <span class="rm-tag-outside">FCM 영역 외</span> — IT 지원 영역 확장. "내 SAP 비번 잠겼어" → 본인 인증 → AD 연동 reset. AI 도구 재사용성 검증
+        <small>다른 도메인 (IT 헬프데스크). 보안팀·HR 정책 합의 선행, HITL 필수, 본인 인증 룰 — FCM 본업과 분리 거버넌스</small></div>
+      <span class="rm-status future">확장 시범</span>
+    </div>
+  </div>
+  </details>
+
+  <!-- ── HANDBOOK ───────────────────────────────── -->
+  <details class="dsec">
+    <summary>시스템 핸드북 — 개발자 필수 개념 <small>· 11장 (사전 형식, 본문 외 보충 학습용)</small></summary>
+  <div class="sec">
+    <div class="hbook-grid" id="hbook"></div>
+  </div>
+  </details>
+
+  <!-- ── FOOTER ───────────────────────────────── -->
+  <div class="foot">
+    데이터 출처: <strong>C:\mcp-fcm\logs\mcp_fcm.log</strong> (2026-04-26 19:05~20:54) ·
+    <strong>BELNR 3100000034</strong> @ CEQ100 ·
+    <code>server.py</code> Phase 3 OData 실호출 검증<br>
+    참고 자산: <code>50_tools/sap_mcp/sap-mcp-posting-demo.html</code> (chat tone) ·
+    <code>00_standards/가이드_플로우애니메이션.md</code> (fa-* 표준) ·
+    <code>20_development/챗봇_PoC/README.md</code> (직전 RAG PoC, 본 PoC의 진화 출발점)<br>
+    작성: <strong>정승혜 (FCM 리더)</strong> · 2026-04-27 · 보고용 단일 HTML, 외부 의존 없음 (오프라인 OK)
+  </div>
+</div>
+
+<script>
+// ── STEP DATA ───────────────────────────────────────
+const STEPS = [
+  {
+    num:1, title:"한국어 입력", tag:"USER",
+    chat:[
+      {type:"user", text:"사번 11221024가 2026-04-26에 스타벅스 강남점에서 77000원 결제했어. 전표 생성해줘."}
+    ],
+    body:`현업이 한국어로 자연스럽게 입력합니다. <span class="k">SAP 코드(ZFIR0132, T-code)나 필드명(Bukrs, Lifnr)은 몰라도 됨</span>. AI는 이 한 문장에서 <code>pernr</code>, <code>doc_date</code>, <code>amount</code>, <code>merchant</code> 4개 entity를 추출해야 합니다.`,
+    io:{
+      in:`사번 11221024가 2026-04-26에 스타벅스 강남점에서 77000원 결제했어. 전표 생성해줘.`,
+      out:`(분석 대상 — 4개 entity 추출 필요)`
+    },
+    anti:`SAP 트랜잭션 코드(ZFIR0132)나 필드명을 현업이 외워야 한다면 → 챗봇 도입 의미 없음. <span class="k">동사+객체(\"전표 생성\")</span>만으로 도구 매칭이 가능해야 함.`
+  },
+  {
+    num:2, title:"도구 선택", tag:"qwen3.5",
+    chat:[
+      {type:"ai", thinking:true, text:"1분 동안 생각함…"},
+      {type:"tool", name:"mcp-fcm_post_fi_card_expense", status:"DISCOVERED", detail:[
+        {k:"의도 매칭", v:"전표 생성 + 법인카드 + 결제 → post_fi_card_expense"},
+        {k:"등록 도구", v:"2개 (post_fi_card_expense, post_check_login)"},
+        {k:"MCP 단계", v:"ListToolsRequest → CallToolRequest"}
+      ]}
+    ],
+    body:`Ollama qwen3.5:35b가 입력을 분석하고 등록된 도구 목록(2개)을 받아 의도와 매칭. <code>post_check_login</code>(통신 진단용) 제외 → <code>post_fi_card_expense</code> 선택. <span class="k">도구 description의 동사·객체</span>가 매칭 정확도를 결정합니다.`,
+    io:{
+      in:`사용자 입력 + 등록 도구 목록 2개 (ListToolsRequest)`,
+      out:`CallToolRequest {\n  name: "post_fi_card_expense",\n  arguments: { pernr, doc_date, amount, merchant }\n}`
+    },
+    anti:`도구 description에 <code>"ZFIR0132 처리 도구"</code>처럼 SAP 내부 코드만 적으면 LLM 매칭 실패. <span class="k">"법인카드 사용내역으로 회계 전표를 생성"</span> 같이 비즈니스 동사+객체 위주.`
+  },
+  {
+    num:3, title:"입력+멱등성", tag:"mcp-fcm",
+    chat:[
+      {type:"system", text:"mcpo → mcp-fcm으로 도구 호출 전달 (Streamable HTTP)"}
+    ],
+    body:`mcpo가 OpenAPI를 MCP로 변환 후 mcp-fcm:8091에 도착. <code>server.py</code>의 <code>post_fi_card_expense</code> 진입. client_ref_id가 비어 있으면 <span class="k">UUID v4 자동 생성</span>. 24h 내 동일 ID 재호출 시 캐시된 BELNR 반환 (멱등성 가드).`,
+    io:{
+      in:`{\n  pernr:"11221024",\n  doc_date:"20260426",\n  amount:"77000",\n  merchant:"스타벅스 강남점",\n  bukrs:"", client_ref_id:""\n}`,
+      out:`client_ref_id=36c3b00d-d9d3-4732-bf64-727bd050ee69 (신규)\n_idempotency_cache 미보유 → 진행`
+    },
+    anti:`client_ref_id 없이 호출 → 사용자가 새로고침/재전송 시 같은 거래로 BELNR 2개 발번 = <span class="k">비용 이중계상 사고</span>. UUID는 클라이언트가 만들거나 서버가 자동 채워야 함.`
+  },
+  {
+    num:4, title:"비즈필드 결정", tag:"4-Layer",
+    chat:[
+      {type:"tool", name:"build_card_fields()", status:"OK", detail:[
+        {k:"상수", v:"Bukrs=1200"},
+        {k:"시스템", v:"Gjahr=2026 (doc_date에서)"},
+        {k:"PoC 기본값", v:"Lifnr=0000501383, Hkont=0051107011, Kostl=M003, Mwskz=V5"},
+        {k:"계산", v:"Wrbtr=77000, Wmwst=7000 (1/11 자동)"}
+      ]}
+    ],
+    body:`75개 SAP 필드 중 현업 입력 4개 외 나머지 70개를 <span class="k">4-Layer로 자동 채움</span>: ① <strong>상수</strong>(회사코드) ② <strong>시스템</strong>(연도) ③ <strong>마스터/룰</strong>(거래처·계정·코스트센터) ④ <strong>계산</strong>(부가세 1/11). 현재 ③은 PoC 하드코딩 → 운영 시 사번 lookup, 가맹점→계정결정 룰 테이블로 교체.`,
+    io:{
+      in:`pernr, doc_date, amount, merchant`,
+      out:`{ Bukrs:"1200", Gjahr:"2026",\n  Lifnr:"0000501383",\n  Hkont:"0051107011", Kostl:"M003", Mwskz:"V5",\n  Wrbtr:"77000", Wmwst:"7000",\n  Bldat:"20260426", Budat:"20260426",\n  Bktxt:"카드 스타벅스 강남점", ... }`
+    },
+    anti:`75필드 모두 LLM이 채우게 하면 hallucination(가공의 G/L 계정). <span class="k">LLM은 비즈니스 의도 추출만, 마스터·룰은 서버 코드</span>가 결정.`
+  },
+  {
+    num:5, title:"SAP POST", tag:"OData 201",
+    chat:[
+      {type:"tool", name:"POST ZFCM_CARD_POSTING_SRV/ZCardDocumentSet", status:"201 Created · 649ms", detail:[
+        {k:"endpoint", v:"https://ceq002.../sap/opu/odata/sap/ZFCM_CARD_POSTING_SRV/ZCardDocumentSet"},
+        {k:"client", v:"sap-client=100"},
+        {k:"auth", v:"Basic (config_test.json)"},
+        {k:"CSRF", v:"HEAD 선조회 → x-csrf-token 자동 처리"}
+      ]}
+    ],
+    body:`SAP CEQ100에 OData POST. CSRF 토큰은 HEAD 선조회로 자동 획득. 로그 측정: <span class="k">HEAD 137ms + POST 649ms = 약 786ms 총소요</span>(네트워크·인증·ABAP 처리 포함). <strong>현재 미해결</strong>: <code>Waers="KRW"</code> 누락 → SAP가 CURR 자릿수 잘못 해석하여 금액 100배 표기.`,
+    io:{
+      in:`POST body (14 fields):\n{ Belnr:"", Gjahr:"2026",\n  Bukrs:"1200", Lifnr:"0000501383",\n  Wrbtr:"77000", Wmwst:"7000",\n  Mwskz:"V5", Hkont:"0051107011",\n  Kostl:"M003", Bldat:"20260426",\n  Budat:"20260426",\n  Bktxt:"카드 스타벅스 강남점",\n  MsgType:"", Message:"" }`,
+      out:`HTTP 201 Created · 539 bytes · 649ms`
+    },
+    anti:`<strong>금액 100배 이슈 (OPEN)</strong> — Wrbtr는 SAP DDIC <code>CURR(15,2)</code>. <span class="k">Waers 미전달 시 SAP가 USD(2자리) 기본값으로 해석</span> → "77000"이 770.00 → KRW 표기에서 7,700,000원으로 표시. 해결: payload에 <code>Waers:"KRW"</code> 추가 + ABAP <code>ZFCM_CARD_POSTING</code>에서 TCURX 분기.`
+  },
+  {
+    num:6, title:"전표 생성", tag:"S/Success",
+    chat:[
+      {type:"ai", text:`제공된 컨텍스트에 따르면, 요청하신 거래(사번 11221024, 2026-04-26, 스타벅스 강남점, 77,000원)에 대한 전표 생성이 성공적으로 완료되었습니다. 생성된 전표 번호(BELNR)는 <code>3100000034</code>입니다. 해당 전표는 2026 회계연도 및 회사코드 1200으로 처리되었으며, SAP에서 <code>FB03</code> 명령어를 사용하여 조회할 수 있습니다.`},
+      {type:"tool", name:"_idempotency_cache.set()", status:"CACHED 24h", detail:[
+        {k:"key", v:"36c3b00d-d9d3-4732-bf64-727bd050ee69"},
+        {k:"value", v:"{ Belnr:'3100000034', Gjahr:'2026', Bukrs:'1200' }"}
+      ]}
+    ],
+    body:`SAP 응답 <code>d.MsgType='S'</code>, <code>d.Belnr='3100000034'</code>, <code>d.Message='전표 생성 완료'</code>. 멱등성 캐시 저장(동일 client_ref_id 재호출 시 SAP 호출 0건) → AI가 한국어로 자연 응답. <span class="k">FB03 / 1200 / 3100000034 / 2026</span>으로 SAP GUI 조회 가능.`,
+    io:{
+      in:`HTTP 201 body\n{ d: {\n  Belnr:"3100000034",\n  MsgType:"S",\n  Message:"전표 생성 완료",\n  Gjahr:"2026", Bukrs:"1200"\n} }`,
+      out:`사용자에게 한국어 응답\n+ _idempotency_cache 저장`
+    },
+    anti:`MsgType='E'(검증 실패) 시 SAP 메시지 가공 없이 노출 안 하면 현업이 원인 못 찾음. <span class="k">"전기기간 마감", "예산초과" 같은 SAP 한국어 메시지 그대로</span> 보여주는 것이 옳음.`
+  }
+];
+
+// ── HANDBOOK DATA ───────────────────────────────────────
+const HBOOK = [
+  {tag:"개념", term:"지연(Latency)", def:"입력→응답 시간(ms). 클라우드 LLM은 네트워크 round-trip 200~800ms 추가, 로컬 Ollama는 0. 5초 넘으면 사용자 이탈."},
+  {tag:"개념", term:"MCP", def:"AI를 위한 표준 도구 프로토콜. REST와 달리 서버가 자기 도구를 자기소개 → AI가 런타임에 발견. SAP의 BAPI 표준 같은 역할."},
+  {tag:"개념", term:"mcpo 브리지", def:"MCP→OpenAPI 통역사. mcpo 다운 시 도구 사라짐(채팅만 동작)."},
+  {tag:"개념", term:"SSE / Streamable HTTP", def:"HTTP 위 스트리밍. 토큰을 한 글자씩 흘릴 때 사용. mcp-fcm은 Streamable HTTP(SSE 후속, 양방향 가능)."},
+  {tag:"개념", term:"Hop", def:"시스템 갈아탈 때마다 1 hop. 사번→BELNR까지 약 6 hop (브라우저→OpenWebUI→Ollama→mcpo→mcp-fcm→SAP)."},
+  {tag:"개념", term:"Build Step (기술)", def:"shell→RFC→OData 백엔드 swap (개발자용 기술 빌드 단계). 임원용 TO-BE Phase 1~4(비즈니스)와 별개의 명명."},
+  {tag:"개념", term:"멱등성", def:"같은 요청 N번 = 결과 1번. client_ref_id(UUID)로 보장. 회계에선 비용 이중계상 사고 차단 핵심."},
+  {tag:"개념", term:"OData vs RFC", def:"OData=HTTP/JSON, AI 친화. RFC=SAP 전용 binary, 빠르지만 외부 노출 복잡. FCM은 OData 선택."},
+  {tag:"개념", term:"DPAPI", def:"Windows 내장 암호화. 같은 머신·같은 user만 복호화. GitHub 유출 차단 OK, 다중 서버 운영엔 Vault 권장."},
+  {tag:"pattern", term:"Tool 분리 + 공유 펑션", def:"LLM 도구는 업무별 분리(Adapter), 내부 SAP 호출은 공유 함수(Domain). Hexagonal 패턴."},
+  {tag:"pattern", term:"75필드 4-Layer", def:"현업 노출 4개, 나머지 70개는 상수·시스템·마스터·계산으로 자동. LLM에 75개 다 채우게 하면 hallucination."}
+];
+
+// ── HELPERS ───────────────────────────────────────
+function escapeHtml(s){return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+// ── RENDERING ───────────────────────────────────────
+function renderSbar(){
+  let h='';
+  STEPS.forEach((s,i)=>{
+    h+=`<div class="fa-dot-wrap" id="dw${i}"><div class="fa-dot" id="d${i}">${s.num}</div><div class="fa-dlbl">${s.title}</div></div>`;
+    if(i<STEPS.length-1) h+=`<div class="fa-arr">▶</div>`;
+  });
+  document.getElementById('sbar').innerHTML=h;
+}
+
+function renderSteps(){
+  let h='';
+  STEPS.forEach((s,i)=>{
+    h+=`<div class="step" id="s${i}">
+      <div class="step-head">
+        <div class="step-num">${s.num}</div>
+        <div class="step-title">${s.title}</div>
+        <div class="step-tag">${s.tag}</div>
+      </div>
+      <div class="step-body">${s.body}
+        <div class="io">
+          <div class="io-blk"><div class="io-blk-hd">📥 IN</div><pre>${escapeHtml(s.io.in)}</pre></div>
+          <div class="io-blk"><div class="io-blk-hd">📤 OUT</div><pre>${escapeHtml(s.io.out)}</pre></div>
+        </div>
+        <div class="anti">
+          <div class="anti-hd">❌ 안티패턴</div>
+          <div class="anti-body">${s.anti}</div>
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('steps').innerHTML=h;
+}
+
+function renderHbook(){
+  let h='';
+  HBOOK.forEach(c=>{
+    const tagCls = c.tag==='issue'?'issue':(c.tag==='pattern'?'pattern':(c.tag==='ai'?'ai':''));
+    h+=`<div class="hbook-card">
+      <div class="hbook-tag ${tagCls}">${c.tag.toUpperCase()}</div>
+      <div class="hbook-term">${c.term}</div>
+      <div class="hbook-def">${c.def}</div>
+    </div>`;
+  });
+  document.getElementById('hbook').innerHTML=h;
+}
+
+// ── CHAT APPEND ───────────────────────────────────────
+let chatVer=0;
+function appendChatForStep(idx, ver){
+  const msgs = STEPS[idx].chat || [];
+  const chat = document.getElementById('chat');
+  msgs.forEach((m,i)=>{
+    setTimeout(()=>{
+      if(ver !== chatVer) return;
+      const div = document.createElement('div');
+      if(m.type==='user'){
+        div.className='msg msg-user';
+        div.innerHTML=`<div class="msg-label">USER</div><div class="msg-bubble">${m.text}</div>`;
+      } else if(m.type==='ai'){
+        div.className='msg msg-ai';
+        const lbl = m.thinking ? 'AI · 생각 중' : 'AI';
+        div.innerHTML=`<div class="msg-label">${lbl}</div><div class="msg-bubble">${m.text}</div>`;
+      } else if(m.type==='tool'){
+        let detH='';
+        (m.detail||[]).forEach(d=>{
+          detH+=`<div class="row"><span class="k">${d.k}</span><span class="v">${escapeHtml(d.v)}</span></div>`;
+        });
+        const stCls = (m.status||'').toLowerCase().includes('error')?'bad':'';
+        div.className='msg msg-ai';
+        div.innerHTML=`<div class="tool-call">
+          <div class="tool-call-head"><span class="tool-call-icon">▶</span><span class="tool-call-name">${m.name}</span><span class="tool-call-status ${stCls}">${m.status}</span></div>
+          <div class="tool-call-detail">${detH}</div>
+        </div>`;
+      } else if(m.type==='system'){
+        div.className='msg msg-system';
+        div.innerHTML=`<div class="msg-bubble">${m.text}</div>`;
+      }
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }, i*250);
+  });
+}
+
+// ── FLOW CONTROL ───────────────────────────────────────
+let faCur=0, faTimer=null, faSpeed=5000;
+const faTotal=STEPS.length;
+
+function faSet(idx){
+  if(idx<0||idx>=faTotal) return;
+  chatVer++;
+  const ver=chatVer;
+  document.getElementById('chat').innerHTML='';
+  for(let i=0;i<=idx;i++) appendChatForStep(i, ver);
+  faCur=idx;
+  for(let i=0;i<faTotal;i++){
+    const dw=document.getElementById('dw'+i);
+    const d=document.getElementById('d'+i);
+    const s=document.getElementById('s'+i);
+    dw.classList.remove('lit');
+    d.classList.remove('lit','done');
+    s.classList.remove('lit','done');
+    if(i<idx){d.classList.add('done');s.classList.add('done')}
+    else if(i===idx){
+      dw.classList.add('lit');d.classList.add('lit');s.classList.add('lit');
+      s.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+  }
+  document.getElementById('stepLbl').textContent=`${idx+1}/${faTotal}`;
+}
+
+function faGo(delta){
+  let n=faCur+delta;
+  if(n<0) n=0;
+  if(n>=faTotal) n=faTotal-1;
+  faSet(n);
+}
+
+function faReset(){stopPlay();faSet(0)}
+
+function faTogglePlay(){
+  const btn=document.getElementById('btnPlay');
+  if(faTimer){stopPlay()}
+  else{
+    btn.textContent='⏸ 정지';
+    faTimer=setInterval(()=>{
+      if(faCur>=faTotal-1){stopPlay()}
+      else{faGo(1)}
+    }, faSpeed);
+  }
+}
+
+function stopPlay(){
+  if(faTimer){clearInterval(faTimer);faTimer=null}
+  document.getElementById('btnPlay').textContent='▶ 자동재생';
+}
+
+function faSpeedChange(){
+  faSpeed=parseInt(document.getElementById('speedSel').value);
+  if(faTimer){stopPlay();faTogglePlay()}
+}
+
+// keyboard shortcuts
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT') return;
+  if(e.code==='Space'){e.preventDefault();faTogglePlay()}
+  else if(e.code==='ArrowLeft') faGo(-1)
+  else if(e.code==='ArrowRight') faGo(1)
+  else if(e.code==='Home') faReset()
+});
+
+// 맨 위로 버튼
+function scrollToTop(){window.scrollTo({top:0,behavior:'smooth'})}
+window.addEventListener('scroll',()=>{
+  const btn=document.querySelector('.scroll-top-btn');
+  if(!btn) return;
+  if(window.scrollY>400) btn.classList.add('visible');
+  else btn.classList.remove('visible');
+});
+
+// init
+renderSbar();
+renderSteps();
+renderHbook();
+faSet(0);
+</script>
+<button class="scroll-top-btn" onclick="scrollToTop()" title="맨 위로" aria-label="맨 위로">↑</button>
+</body>
+</html>

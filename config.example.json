@@ -1,0 +1,19 @@
+{
+  "default_system": "s4d",
+  "systems": {
+    "s4d": {
+      "host": "https://your-s4hana-host:44300",
+      "client": "100",
+      "user": "CHANGE_ME",
+      "password": "CHANGE_ME",
+      "_comment": "S/4HANA 개발 서버"
+    },
+    "s4q": {
+      "host": "https://your-s4hana-host:44300",
+      "client": "100",
+      "user": "CHANGE_ME",
+      "password": "CHANGE_ME",
+      "_comment": "S/4HANA 품질 서버"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+## 자격증명·비밀번호 (절대 커밋 금지)
+config.json
+config_test.json
+*.local.json
+*_test.json
+*_secret.json
+*_credentials.json
+.env
+.env.*
+
+## Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+## 로그·캐시
+logs/
+*.log
+
+## IDE
+.idea/
+.vscode/
+*.swp
+
+## OS
+.DS_Store
+Thumbs.db
+
+## 임시 파일
+*.tmp
+*.bak
+*.backup
+
